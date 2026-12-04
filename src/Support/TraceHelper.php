@@ -256,10 +256,10 @@ class TraceHelper
 
             // Keep body size within configured max for very small limits.
             if ($maxSize <= $suffixLength) {
-                return substr($body, 0, $maxSize);
+                return mb_strcut($body, 0, $maxSize, 'UTF-8');
             }
 
-            return substr($body, 0, $maxSize - $suffixLength) . $suffix;
+            return mb_strcut($body, 0, $maxSize - $suffixLength, 'UTF-8') . $suffix;
         }
 
         return $body;
