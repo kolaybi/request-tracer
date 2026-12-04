@@ -135,6 +135,17 @@ it('truncates body when max_body_size is set', function () {
         ->and($result)->toEndWith('... [truncated]');
 });
 
+it('truncates body on a character boundary so it stays valid UTF-8', function () {
+    config(['kolaybi.request-tracer.max_body_size' => 20]);
+
+    $result = TraceHelper::normalizeBody('aaçç' . str_repeat('b', 50));
+
+    expect(mb_check_encoding($result, 'UTF-8'))->toBeTrue()
+        ->and(json_encode(['body' => $result]))->not->toBeFalse()
+        ->and(strlen($result))->toBeLessThanOrEqual(20)
+        ->and($result)->toBe('aaç... [truncated]');
+});
+
 it('does not truncate body when within limit', function () {
     config(['kolaybi.request-tracer.max_body_size' => 1000]);
 
