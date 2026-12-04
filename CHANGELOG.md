@@ -2,6 +2,11 @@
 
 All notable changes to this project will be documented in this file.
 
+## [v1.7.2](https://github.com/kolaybi/request-tracer/compare/v1.7.1...v1.7.2) (2026-12-04)
+
+### Fixed
+- A body longer than `max_body_size` is now cut on a UTF-8 character boundary. The byte cut could split a multibyte character, leaving invalid UTF-8 that made dispatching `StoreTraceJob` fail with `Unable to JSON encode payload`, so the trace was lost.
+
 ## [v1.7.1](https://github.com/kolaybi/request-tracer/compare/v1.7.0...v1.7.1) (2026-10-27)
 
 ### Fixed
