@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file.
 
+## [v1.7.3](https://github.com/kolaybi/request-tracer/compare/v1.7.2...v1.7.3) (2026-12-17)
+
+### Fixed
+- `Http::traceOf()`, `Http::channel()` and `Http::withTraceExtra()` are now registered whatever `outgoing.enabled` says. With outgoing tracing disabled they were never registered, so every call site threw `Method Illuminate\Http\Client\PendingRequest::traceOf does not exist`. With tracing off they now only tag the request, and nothing is recorded.
+- The same methods now work anywhere in a request chain, e.g. `Http::traceOf('x')->withTraceExtra([...])` or `Http::withHeaders([...])->traceOf('x')`. They were registered only on the `Http` factory, so any call after the first threw `BadMethodCallException`, even with tracing on. They are now registered on `PendingRequest` too.
+
 ## [v1.7.2](https://github.com/kolaybi/request-tracer/compare/v1.7.1...v1.7.2) (2026-12-04)
 
 ### Fixed
