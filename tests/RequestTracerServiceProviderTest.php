@@ -1,10 +1,31 @@
 <?php
 
+use Illuminate\Http\Client\Events\ConnectionFailed as IlluminateConnectionFailed;
+use Illuminate\Http\Client\Events\RequestSending as IlluminateRequestSending;
 use Illuminate\Http\Client\Events\ResponseReceived as IlluminateResponseReceived;
+use Illuminate\Http\Client\Factory;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Queue;
 use KolayBi\RequestTracer\Contracts\NullContextProvider;
 use KolayBi\RequestTracer\Contracts\TraceContextProvider;
+use KolayBi\RequestTracer\Events\Soap\ConnectionFailedEvent as SoapConnectionFailedEvent;
+use KolayBi\RequestTracer\Events\Soap\ResponseReceivedEvent as SoapResponseReceivedEvent;
 use KolayBi\RequestTracer\RequestTracerServiceProvider;
+
+function bootWithOutgoingDisabled(): void
+{
+    Factory::flushMacros();
+    Event::forget(IlluminateRequestSending::class);
+    Event::forget(IlluminateResponseReceived::class);
+    Event::forget(IlluminateConnectionFailed::class);
+    Event::forget(SoapResponseReceivedEvent::class);
+    Event::forget(SoapConnectionFailedEvent::class);
+
+    config(['kolaybi.request-tracer.outgoing.enabled' => false]);
+
+    new RequestTracerServiceProvider(app())->boot();
+}
 
 it('registers TraceContextProvider as singleton', function () {
     $provider1 = app(TraceContextProvider::class);
@@ -29,28 +50,25 @@ it('merges package config', function () {
 });
 
 it('does not register event listeners when outgoing.enabled is false', function () {
-    // Disable outgoing, re-boot the service provider
-    config(['kolaybi.request-tracer.outgoing.enabled' => false]);
+    bootWithOutgoingDisabled();
 
-    // Create a fresh app instance with the config already set
-    $app = $this->createApplication();
-    $app['config']->set('kolaybi.request-tracer.outgoing.enabled', false);
+    expect(Event::hasListeners(IlluminateRequestSending::class))->toBeFalse()
+        ->and(Event::hasListeners(IlluminateResponseReceived::class))->toBeFalse()
+        ->and(Event::hasListeners(IlluminateConnectionFailed::class))->toBeFalse()
+        ->and(Event::hasListeners(SoapResponseReceivedEvent::class))->toBeFalse()
+        ->and(Event::hasListeners(SoapConnectionFailedEvent::class))->toBeFalse();
+});
 
-    $listeners = Event::getListeners(IlluminateResponseReceived::class);
+it('keeps the Http tracing methods callable without tracing when outgoing.enabled is false', function () {
+    bootWithOutgoingDisabled();
+    Queue::fake();
+    Http::fake(['*' => Http::response('ok')]);
 
-    // The listener may already be registered from the initial boot.
-    // Re-test by checking that the disabled provider doesn't add MORE listeners.
-    $countBefore = count($listeners);
+    expect(Http::traceOf('payment')->get('https://example.com/api')->ok())->toBeTrue()
+        ->and(Http::channel('payment')->get('https://example.com/api')->ok())->toBeTrue()
+        ->and(Http::withTraceExtra(['order_id' => 123])->get('https://example.com/api')->ok())->toBeTrue();
 
-    // Boot a fresh provider with disabled config
-    $provider = new RequestTracerServiceProvider($app);
-    $provider->register();
-    $provider->boot();
-
-    // Since outgoing is disabled, no new listeners should be registered
-    // We check the initial boot registered them (our TestCase boots the provider with enabled=true by default)
-    // This test specifically verifies the conditional branch
-    expect(true)->toBeTrue(); // We verify by checking no exception and that boot succeeded
+    Queue::assertNothingPushed();
 });
 
 it('resolves custom context_provider class from config', function () {

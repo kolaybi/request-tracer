@@ -57,9 +57,9 @@ class RequestTracerServiceProvider extends ServiceProvider
             __DIR__ . '/../config/request-tracer.php' => config_path('kolaybi/request-tracer.php'),
         ], 'request-tracer-config');
 
-        if (config('kolaybi.request-tracer.outgoing.enabled', true)) {
-            Http::mixin(new HttpTracingMixin());
+        Http::mixin(new HttpTracingMixin());
 
+        if (config('kolaybi.request-tracer.outgoing.enabled', true)) {
             Event::listen(IlluminateRequestSending::class, HttpRequestSendingListener::class);
             Event::listen(IlluminateResponseReceived::class, HttpResponseReceivedListener::class);
             Event::listen(IlluminateConnectionFailed::class, HttpConnectionFailedListener::class);
