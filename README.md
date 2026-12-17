@@ -147,7 +147,13 @@ Http::channel('payment-gateway')->post('https://api.example.com/charge', $data);
 Http::traceOf('bank-api')
     ->withTraceExtra(['order_id' => 123])
     ->get('https://bank.example.com/status');
+
+Http::withToken($token)
+    ->channel('payment-gateway')
+    ->post('https://api.example.com/charge', $data);
 ```
+
+These methods can go anywhere in the request chain. They stay available when `outgoing.enabled` is `false`, so call sites need no guard: the request is sent as usual and nothing is recorded.
 
 `channel()` and `traceOf()` also accept an enum. Backed enums resolve to their `value`, pure enums to the case name:
 
@@ -382,7 +388,7 @@ The command is idempotent: re-running over the same archive does not duplicate r
 ### Outgoing Traces
 
 - `RequestSending` listener stores per-request trace metadata (`started_at`) in request attributes and `RequestTimingStore`
-- `Http::channel()` / `Http::traceOf()` and `Http::withTraceExtra()` set per-request metadata in `request_tracer` attributes
+- `Http::channel()` / `Http::traceOf()` and `Http::withTraceExtra()` set per-request metadata in `request_tracer` attributes. They are registered on both the `Http` factory and `PendingRequest` whatever `outgoing.enabled` says; only the listeners depend on it
 - Event listeners (`ResponseReceived`, `ConnectionFailed`) build trace attributes and dispatch `StoreTraceJob`
 - Any `X-Trace-*` headers present on requests/responses are stripped before persisting
 
