@@ -4,6 +4,7 @@ use Illuminate\Http\Client\Events\ConnectionFailed as IlluminateConnectionFailed
 use Illuminate\Http\Client\Events\RequestSending as IlluminateRequestSending;
 use Illuminate\Http\Client\Events\ResponseReceived as IlluminateResponseReceived;
 use Illuminate\Http\Client\Factory;
+use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
@@ -16,6 +17,7 @@ use KolayBi\RequestTracer\RequestTracerServiceProvider;
 function bootWithOutgoingDisabled(): void
 {
     Factory::flushMacros();
+    PendingRequest::flushMacros();
     Event::forget(IlluminateRequestSending::class);
     Event::forget(IlluminateResponseReceived::class);
     Event::forget(IlluminateConnectionFailed::class);
@@ -69,6 +71,15 @@ it('keeps the Http tracing methods callable without tracing when outgoing.enable
         ->and(Http::withTraceExtra(['order_id' => 123])->get('https://example.com/api')->ok())->toBeTrue();
 
     Queue::assertNothingPushed();
+});
+
+it('registers the tracing macros on both the Http factory and pending requests', function () {
+    bootWithOutgoingDisabled();
+
+    foreach (['traceOf', 'channel', 'withTraceExtra'] as $macro) {
+        expect(Factory::hasMacro($macro))->toBeTrue()
+            ->and(PendingRequest::hasMacro($macro))->toBeTrue();
+    }
 });
 
 it('resolves custom context_provider class from config', function () {

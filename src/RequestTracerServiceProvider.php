@@ -5,6 +5,7 @@ namespace KolayBi\RequestTracer;
 use Illuminate\Http\Client\Events\ConnectionFailed as IlluminateConnectionFailed;
 use Illuminate\Http\Client\Events\RequestSending as IlluminateRequestSending;
 use Illuminate\Http\Client\Events\ResponseReceived as IlluminateResponseReceived;
+use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\ServiceProvider;
@@ -58,6 +59,7 @@ class RequestTracerServiceProvider extends ServiceProvider
         ], 'request-tracer-config');
 
         Http::mixin(new HttpTracingMixin());
+        PendingRequest::mixin(new HttpTracingMixin());
 
         if (config('kolaybi.request-tracer.outgoing.enabled', true)) {
             Event::listen(IlluminateRequestSending::class, HttpRequestSendingListener::class);
