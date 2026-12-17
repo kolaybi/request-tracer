@@ -76,3 +76,22 @@ it('stores a pure unit enum channel as its case name', function () {
 
     Queue::assertPushed(StoreTraceJob::class, fn(StoreTraceJob $job) => 'Payment' === $job->attributes['channel']);
 });
+
+it('applies traceOf after other pending request methods', function () {
+    Http::fake(['*' => Http::response('ok')]);
+
+    Http::withHeaders(['Accept' => 'application/json'])->traceOf('payment')->get('https://example.com/api');
+
+    Queue::assertPushed(StoreTraceJob::class, fn(StoreTraceJob $job) => 'payment' === $job->attributes['channel']);
+});
+
+it('combines traceOf and withTraceExtra in one chain', function () {
+    Http::fake(['*' => Http::response('ok')]);
+
+    Http::traceOf('payment')->withTraceExtra(['order_id' => 123])->get('https://example.com/api');
+
+    Queue::assertPushed(
+        StoreTraceJob::class,
+        fn(StoreTraceJob $job) => 'payment' === $job->attributes['channel'] && '{"order_id":123}' === $job->attributes['extra'],
+    );
+});
